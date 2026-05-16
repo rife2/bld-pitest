@@ -27,7 +27,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.*;
 import rife.bld.BaseProject;
 import rife.bld.Project;
 import rife.bld.WebProject;
@@ -40,6 +40,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -324,8 +325,7 @@ class PitestOperationTests {
                     new PitestOperation()
                             .fromProject(new BaseProject())
                             .excludedTestClasses(FOO, "", BAR))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("non-null and non-empty");
+                    .isInstanceOf(IllegalArgumentException.class);
         }
 
         @Test
@@ -348,8 +348,28 @@ class PitestOperationTests {
         void pluginConfiguration() {
             var op = new PitestOperation()
                     .fromProject(new Project())
-                    .pluginConfiguration(Map.of(FOO, BAR));
-            assertThat(op.options().get("--pluginConfiguration")).isEqualTo(FOO + "=" + BAR);
+                    .pluginConfiguration(Map.of(FOO, BAR, "key", "value"));
+            var args = op.executeConstructProcessCommandList();
+            assertThat(args).containsOnlyOnce(FOO + "=" + BAR, "key=value");
+
+        }
+
+        @Test
+        void pluginConfigurationProperty() {
+            var op = new PitestOperation()
+                    .fromProject(new Project())
+                    .pluginConfiguration(FOO, BAR);
+            assertThat(op.pluginConfiguration()).containsOnly(FOO + "=" + BAR);
+        }
+
+        @Test
+        void pluginConfigurationPropertyClear() {
+            var op = new PitestOperation()
+                    .fromProject(new Project())
+                    .pluginConfiguration(FOO, BAR);
+            assertThat(op.pluginConfiguration()).isNotEmpty();
+            op.pluginConfiguration().clear();
+            assertThat(op.pluginConfiguration()).isEmpty();
         }
 
         @Test
@@ -358,8 +378,7 @@ class PitestOperationTests {
                     new PitestOperation()
                             .fromProject(new Project())
                             .pluginConfiguration(Map.of(FOO, "")))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("non-null and non-empty");
+                    .isInstanceOf(IllegalArgumentException.class);
         }
 
 
@@ -472,8 +491,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .avoidCallsTo(FOO, "", BAR))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(IllegalArgumentException.class);
             }
         }
 
@@ -545,8 +563,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .classPathFile(""))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("null or empty");
+                        .isInstanceOf(IllegalArgumentException.class);
             }
 
             @Test
@@ -555,15 +572,13 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .classPath(FOO, "", BAR))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(IllegalArgumentException.class);
             }
 
             @Test
             void classPathWithNull() {
                 assertThatThrownBy(() -> new PitestOperation().classPath(fooFile, null))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null");
+                        .isInstanceOf(NullPointerException.class);
             }
 
             @Test
@@ -609,8 +624,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .excludedClasses(FOO, null))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(NullPointerException.class);
             }
 
             @Test
@@ -635,8 +649,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .excludedGroups(FOO, "", BAR))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(IllegalArgumentException.class);
             }
 
             @Test
@@ -645,8 +658,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .excludedGroups(FOO, null))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(NullPointerException.class);
             }
 
             @Test
@@ -668,8 +680,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .excludedMethods(FOO, "", BAR))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(IllegalArgumentException.class);
             }
 
             @Test
@@ -678,8 +689,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .excludedMethods(FOO, null))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(NullPointerException.class);
             }
 
 
@@ -705,8 +715,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .excludedRunners(FOO, null))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(NullPointerException.class);
             }
 
             @Test
@@ -731,8 +740,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .excludedTestClasses(FOO, null))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(NullPointerException.class);
             }
         }
 
@@ -762,8 +770,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .features(FOO, "", BAR))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(IllegalArgumentException.class);
             }
         }
 
@@ -852,8 +859,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .includedGroups(FOO, "", BAR))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(IllegalArgumentException.class);
             }
 
             @Test
@@ -862,8 +868,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .includedGroups(FOO, null))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(NullPointerException.class);
             }
 
             @Test
@@ -888,8 +893,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .includedTestMethods(FOO, null))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(NullPointerException.class);
             }
         }
 
@@ -920,8 +924,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .jvmArgs(FOO, "", BAR))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(IllegalArgumentException.class);
             }
 
             @Test
@@ -991,8 +994,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .mutableCodePaths(FOO, "", BAR))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(IllegalArgumentException.class);
             }
         }
 
@@ -1103,8 +1105,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .mutators(FOO, "", BAR))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(IllegalArgumentException.class);
             }
         }
 
@@ -1220,8 +1221,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .sourceDirs(FOO, "", BAR))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(IllegalArgumentException.class);
             }
         }
 
@@ -1251,8 +1251,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .targetClasses(FOO, "", BAR))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(IllegalArgumentException.class);
             }
 
             @Test
@@ -1277,8 +1276,7 @@ class PitestOperationTests {
                         new PitestOperation()
                                 .fromProject(new BaseProject())
                                 .targetTests(FOO, "", BAR))
-                        .isInstanceOf(IllegalArgumentException.class)
-                        .hasMessageContaining("non-null and non-empty");
+                        .isInstanceOf(IllegalArgumentException.class);
             }
         }
 
@@ -1370,6 +1368,489 @@ class PitestOperationTests {
                         .verbosity(PitestOperation.Verbosity.QUIET_WITH_PROGRESS);
                 assertThat(op.options().get("--verbosity")).isEqualTo("QUIET_WITH_PROGRESS");
             }
+        }
+    }
+
+    @Nested
+    @DisplayName("PitestOperation Validation Tests")
+    @SuppressWarnings({"DataFlowIssue", "RedundantCast"})
+    class ValidationTests {
+
+        @ParameterizedTest
+        @NullAndEmptySource
+        void argLineWithNullOrEmpty(String arg) {
+            assertThatThrownBy(() -> new PitestOperation().argLine(arg))
+                    .isInstanceOf(arg == null ? NullPointerException.class : IllegalArgumentException.class);
+        }
+
+        @Test
+        void avoidCallsToWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().avoidCallsTo((String[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().avoidCallsTo((Collection<String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().avoidCallsTo())
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().avoidCallsTo(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().avoidCallsTo("pkg", null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().avoidCallsTo("pkg", ""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void classPathFileWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().classPathFile((File) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().classPathFile((Path) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().classPathFile((String) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().classPathFile(""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @ParameterizedTest
+        @EmptySource
+        void classPathWithEmpty(String arg) {
+            assertThatThrownBy(() -> new PitestOperation().classPath(arg))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().classPath(List.of("foo", arg)))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().classPath(new String[0]))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().classPath(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @ParameterizedTest
+        @NullSource
+        void classPathWithNull(String arg) {
+            assertThatThrownBy(() -> new PitestOperation().classPath(arg))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().classPath(List.of("foo", arg)))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().classPath((String[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().classPath((Collection<String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().classPath((File[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().classPathFiles((Collection<File>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().classPath((Path[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().classPathPaths((Collection<Path>) null))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void configDirWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().configDir((File) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().configDir((Path) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().configDir((String) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().configDir(""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {-1, 101})
+        void coverageThresholdOutOfRange(int value) {
+            assertThatThrownBy(() -> new PitestOperation().coverageThreshold(value))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Coverage threshold must be between 0 and 100");
+        }
+
+        @Test
+        void excludedClassesWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().excludedClasses((String[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedClasses((Collection<String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedClasses())
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedClasses(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedClasses("a", null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedClasses("a", ""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void excludedGroupsWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().excludedGroups((String[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedGroups((Collection<String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedGroups())
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedGroups(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedGroups("g", null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedGroups("g", ""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void excludedMethodsWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().excludedMethods((String[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedMethods((Collection<String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedMethods())
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedMethods(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedMethods("m", null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedMethods("m", ""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void excludedRunnersWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().excludedRunners((String[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedRunners((Collection<String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedRunners())
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedRunners(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedRunners("r", null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedRunners("r", ""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void excludedTestClassesWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().excludedTestClasses((String[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedTestClasses((Collection<String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedTestClasses())
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedTestClasses(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedTestClasses("t", null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().excludedTestClasses("t", ""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void executeRequiresProject() {
+            assertThatThrownBy(() -> new PitestOperation().execute())
+                    .isInstanceOf(NullPointerException.class)
+                    .hasMessageContaining("A project must be specified");
+        }
+
+        @Test
+        void featuresWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().features((String[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().features((Collection<String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().features())
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().features(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().features("f", null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().features("f", ""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void fromProjectWithNull() {
+            assertThatThrownBy(() -> new PitestOperation().fromProject(null))
+                    .isInstanceOf(NullPointerException.class)
+                    .hasMessageContaining("The project must not be null");
+        }
+
+        @Test
+        void historyInputLocationWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().historyInputLocation((File) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().historyInputLocation((Path) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().historyInputLocation((String) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().historyInputLocation(""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void historyOutputLocationWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().historyOutputLocation((File) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().historyOutputLocation((Path) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().historyOutputLocation((String) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().historyOutputLocation(""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void includedGroupsWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().includedGroups((String[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().includedGroups((Collection<String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().includedGroups())
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().includedGroups(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().includedGroups("g", null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().includedGroups("g", ""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void includedTestMethodsWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().includedTestMethods((String[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().includedTestMethods((Collection<String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().includedTestMethods())
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().includedTestMethods(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().includedTestMethods("m", null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().includedTestMethods("m", ""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @ParameterizedTest
+        @NullAndEmptySource
+        void inputEncodingWithNullOrEmpty(String arg) {
+            assertThatThrownBy(() -> new PitestOperation().inputEncoding(arg))
+                    .isInstanceOf(arg == null ? NullPointerException.class : IllegalArgumentException.class);
+        }
+
+        @Test
+        void jvmArgsWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().jvmArgs((String[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().jvmArgs((Collection<String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().jvmArgs())
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().jvmArgs(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().jvmArgs("-Xmx1g", null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().jvmArgs("-Xmx1g", ""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void jvmPathWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().jvmPath((File) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().jvmPath((Path) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().jvmPath((String) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().jvmPath(""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void mutableCodePathsWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().mutableCodePaths((String[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().mutableCodePaths((Collection<String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().mutableCodePaths(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().mutableCodePaths("p", null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().mutableCodePaths("p", ""))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().mutableCodePaths((File[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().mutableCodePathsFiles((Collection<File>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().mutableCodePaths(new File[0]))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().mutableCodePaths((Path[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().mutableCodePathsPaths((Collection<Path>) null))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().mutableCodePaths(new Path[0]))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @ParameterizedTest
+        @NullAndEmptySource
+        void mutationEngineWithNullOrEmpty(String arg) {
+            assertThatThrownBy(() -> new PitestOperation().mutationEngine(arg))
+                    .isInstanceOf(arg == null ? NullPointerException.class : IllegalArgumentException.class);
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {-1, 101})
+        void mutationThresholdOutOfRange(int value) {
+            assertThatThrownBy(() -> new PitestOperation().mutationThreshold(value))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Mutation threshold must be between 0 and 100");
+        }
+
+        @Test
+        void mutatorsWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().mutators((String[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().mutators((Collection<String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().mutators())
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().mutators(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().mutators("m", null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().mutators("m", ""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @ParameterizedTest
+        @NullAndEmptySource
+        void outputEncodingWithNullOrEmpty(String arg) {
+            assertThatThrownBy(() -> new PitestOperation().outputEncoding(arg))
+                    .isInstanceOf(arg == null ? NullPointerException.class : IllegalArgumentException.class);
+        }
+
+        @Test
+        void outputFormatsWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().outputFormats((PitestOperation.OutputFormat[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().outputFormats())
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().outputFormats(PitestOperation.OutputFormat.HTML, null))
+                    .isInstanceOf(NullPointerException.class);
+        }
+
+        @Test
+        void pluginConfigurationWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().pluginConfiguration(null, "v"))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().pluginConfiguration("k", null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().pluginConfiguration("", "v"))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().pluginConfiguration("k", ""))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().pluginConfiguration((Map<String, String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().pluginConfiguration(Map.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void projectBaseWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().projectBase((File) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().projectBase((Path) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().projectBase((String) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().projectBase(""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void reportDirWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().reportDir((File) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().reportDir((Path) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().reportDir((String) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().reportDir(""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void sourceDirsWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().sourceDirs((String[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().sourceDirs((Collection<String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().sourceDirs(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().sourceDirs("d", null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().sourceDirs("d", ""))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().sourceDirs((File[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().sourceDirsFiles((Collection<File>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().sourceDirs(new File[0]))
+                    .isInstanceOf(IllegalArgumentException.class);
+
+            assertThatThrownBy(() -> new PitestOperation().sourceDirs((Path[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().sourceDirsPaths((Collection<Path>) null))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().sourceDirs(new Path[0]))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void targetClassesWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().targetClasses((String[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().targetClasses((Collection<String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().targetClasses())
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().targetClasses(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().targetClasses("c", null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().targetClasses("c", ""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void targetTestsWithNullOrEmpty() {
+            assertThatThrownBy(() -> new PitestOperation().targetTests((String[]) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().targetTests((Collection<String>) null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().targetTests())
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().targetTests(List.of()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new PitestOperation().targetTests("t", null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new PitestOperation().targetTests("t", ""))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @ParameterizedTest
+        @ValueSource(ints = {-1, 101})
+        void testStrengthThresholdOutOfRange(int value) {
+            assertThatThrownBy(() -> new PitestOperation().testStrengthThreshold(value))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("Test strength threshold must be between 0 and 100");
+        }
+
+        @Test
+        void verbosityWithNull() {
+            assertThatThrownBy(() -> new PitestOperation().verbosity(null))
+                    .isInstanceOf(NullPointerException.class);
         }
     }
 }

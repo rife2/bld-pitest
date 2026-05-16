@@ -22,7 +22,6 @@ import rife.bld.BaseProject;
 import rife.bld.extension.tools.ClasspathTools;
 import rife.bld.extension.tools.CollectionTools;
 import rife.bld.extension.tools.ObjectTools;
-import rife.bld.extension.tools.TextTools;
 import rife.bld.operations.AbstractProcessOperation;
 
 import java.io.File;
@@ -38,6 +37,10 @@ import java.util.stream.Collectors;
  * @author <a href="https://erik.thauvin.net/">Erik C. Thauvin</a>
  * @since 1.0
  */
+@SuppressFBWarnings(
+        value = "EI_EXPOSE_REP",
+        justification = "Builder pattern intentionally exposes mutable collections; callers may add to them directly"
+)
 public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
 
     private static final String FALSE = Boolean.FALSE.toString();
@@ -45,6 +48,7 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
     private static final String TRUE = Boolean.TRUE.toString();
     private static final Logger logger = Logger.getLogger(PitestOperation.class.getName());
     private final Map<String, String> options_ = new LinkedHashMap<>();
+    private final Set<String> pluginConfig_ = new LinkedHashSet<>();
     private BaseProject project_;
 
     /**
@@ -71,7 +75,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
             }
         });
 
-        if (logger.isLoggable(Level.FINE)) {
+        for (var kv : pluginConfig_) {
+            Collections.addAll(args, "--pluginConfiguration", kv);
+        }
+
+
+        if (!silent() && logger.isLoggable(Level.FINE)) {
             logger.fine(String.join(" ", args));
         }
 
@@ -81,11 +90,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
     /**
      * Configures the operation from a {@link BaseProject}.
      * <p>
-     * The {@link #sourceDirs(File...) source directories} will the set the project's source directories
+     * The {@link #sourceDirs(File...) source directories} will set the project's source directories
      * during execution, if not already set.
      *
      * @param project the project to configure the operation from
      * @return this operation instance
+     * @throws NullPointerException if {@code project} is null
      */
     @Override
     public PitestOperation fromProject(@NonNull BaseProject project) {
@@ -98,6 +108,8 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param line the line arguments
      * @return this operation instance
+     * @throws NullPointerException     if {@code line} is null
+     * @throws IllegalArgumentException if {@code line} is empty
      */
     public PitestOperation argLine(@NonNull String line) {
         return opt("--argLine", line);
@@ -120,9 +132,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the list of packages
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #avoidCallsTo(String...)
      */
-    public final PitestOperation avoidCallsTo(@NonNull Collection<String> values) {
+    public PitestOperation avoidCallsTo(@NonNull Collection<String> values) {
         return optJoin("--avoidCallsTo", values);
     }
 
@@ -143,10 +157,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the list of packages
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #avoidCallsTo(Collection)
      */
     public PitestOperation avoidCallsTo(@NonNull String... values) {
-        ObjectTools.requireAllNotEmpty(values, "avoidCallsTo values must all be non-null and non-empty");
+        ObjectTools.requireNotEmpty(values, "avoidCallsTo");
         return avoidCallsTo(List.of(values));
     }
 
@@ -157,9 +173,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the list of paths
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #classPath(String...)
      */
-    public final PitestOperation classPath(@NonNull Collection<String> values) {
+    public PitestOperation classPath(@NonNull Collection<String> values) {
         return optJoin("--classPath", values);
     }
 
@@ -170,10 +188,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values one or more paths
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #classPath(Collection)
      */
     public PitestOperation classPath(@NonNull String... values) {
-        ObjectTools.requireAllNotEmpty(values, "classPath values must all be non-null and non-empty");
+        ObjectTools.requireNotEmpty(values, "classPath");
         return classPath(List.of(values));
     }
 
@@ -184,10 +204,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values one or more paths
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is null
+     * @throws IllegalArgumentException if {@code values} is empty
      * @see #classPathFiles(Collection)
      */
     public PitestOperation classPath(@NonNull File... values) {
-        ObjectTools.requireAllNotEmpty(values, "classPath values must all be non-null");
+        ObjectTools.requireNotEmpty(values, "classPath");
         return classPathFiles(List.of(values));
     }
 
@@ -198,10 +220,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values one or more paths
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is null
+     * @throws IllegalArgumentException if {@code values} is empty
      * @see #classPathPaths(Collection)
      */
     public PitestOperation classPath(@NonNull Path... values) {
-        ObjectTools.requireAllNotEmpty(values, "classPath values must all be non-null");
+        ObjectTools.requireNotEmpty(values, "classPath");
         return classPathPaths(List.of(values));
     }
 
@@ -210,6 +234,8 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param file the file
      * @return this operation instance
+     * @throws NullPointerException     if {@code file} is null
+     * @throws IllegalArgumentException if {@code file} is empty
      * @see #classPathFile(Path)
      * @see #classPathFile(File)
      */
@@ -222,11 +248,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param file the file
      * @return this operation instance
+     * @throws NullPointerException if {@code file} is null
      * @see #classPathFile(Path)
      * @see #classPathFile(File)
      */
     public PitestOperation classPathFile(@NonNull File file) {
-        Objects.requireNonNull(file, "classPathFile must not be null");
+        ObjectTools.requireNonNull(file, "classPathFile");
         return classPathFile(file.getAbsolutePath());
     }
 
@@ -235,11 +262,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param path the file
      * @return this operation instance
+     * @throws NullPointerException if {@code path} is null
      * @see #classPathFile(String)
      * @see #classPathFile(File)
      */
     public PitestOperation classPathFile(@NonNull Path path) {
-        Objects.requireNonNull(path, "classPathFile must not be null");
+        ObjectTools.requireNonNull(path, "classPathFile");
         return classPathFile(path.toAbsolutePath().toString());
     }
 
@@ -248,9 +276,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the list of paths
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is null
+     * @throws IllegalArgumentException if {@code values} is empty
      * @see #classPath(File...)
      */
-    public final PitestOperation classPathFiles(@NonNull Collection<File> values) {
+    public PitestOperation classPathFiles(@NonNull Collection<File> values) {
         return optFiles("--classPath", values);
     }
 
@@ -259,9 +289,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the list of paths
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is null
+     * @throws IllegalArgumentException if {@code values} is empty
      * @see #classPath(Path...)
      */
-    public final PitestOperation classPathPaths(@NonNull Collection<Path> values) {
+    public PitestOperation classPathPaths(@NonNull Collection<Path> values) {
         return optFiles("--classPath", CollectionTools.combinePathsToFiles(values));
     }
 
@@ -270,11 +302,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param dir the directory
      * @return this operation instance
+     * @throws NullPointerException if {@code dir} is null
      * @see #configDir(String)
      * @see #configDir(Path)
      */
     public PitestOperation configDir(@NonNull File dir) {
-        Objects.requireNonNull(dir, "configDir must not be null");
+        ObjectTools.requireNonNull(dir, "configDir");
         return configDir(dir.getAbsolutePath());
     }
 
@@ -283,11 +316,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param dir the directory path
      * @return this operation instance
+     * @throws NullPointerException if {@code dir} is null
      * @see #configDir(File)
      * @see #configDir(String)
      */
     public PitestOperation configDir(@NonNull Path dir) {
-        Objects.requireNonNull(dir, "configDir must not be null");
+        ObjectTools.requireNonNull(dir, "configDir");
         return configDir(dir.toFile());
     }
 
@@ -296,6 +330,8 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param dir the directory
      * @return this operation instance
+     * @throws NullPointerException     if {@code dir} is null
+     * @throws IllegalArgumentException if {@code dir} is empty
      * @see #configDir(Path)
      * @see #configDir(File)
      */
@@ -369,9 +405,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the excluded classes
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #excludedClasses(String...)
      */
-    public final PitestOperation excludedClasses(@NonNull Collection<String> values) {
+    public PitestOperation excludedClasses(@NonNull Collection<String> values) {
         return optJoin("--excludedClasses", values);
     }
 
@@ -380,10 +418,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the excluded classes
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #excludedClasses(Collection)
      */
     public PitestOperation excludedClasses(@NonNull String... values) {
-        ObjectTools.requireAllNotEmpty(values, "excludedClasses values must all be non-null and non-empty");
+        ObjectTools.requireNotEmpty(values, "excludedClasses");
         return excludedClasses(List.of(values));
     }
 
@@ -394,9 +434,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the excluded groups
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #excludedGroups(String...)
      */
-    public final PitestOperation excludedGroups(@NonNull Collection<String> values) {
+    public PitestOperation excludedGroups(@NonNull Collection<String> values) {
         return optJoin("--excludedGroups", values);
     }
 
@@ -407,10 +449,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values one or more excluded groups
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #excludedGroups(Collection)
      */
     public PitestOperation excludedGroups(@NonNull String... values) {
-        ObjectTools.requireAllNotEmpty(values, "excludedGroups values must all be non-null and non-empty");
+        ObjectTools.requireNotEmpty(values, "excludedGroups");
         return excludedGroups(List.of(values));
     }
 
@@ -419,9 +463,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the excluded methods
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #excludedMethods(String...)
      */
-    public final PitestOperation excludedMethods(@NonNull Collection<String> values) {
+    public PitestOperation excludedMethods(@NonNull Collection<String> values) {
         return optJoin("--excludedMethods", values);
     }
 
@@ -430,10 +476,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values one or more excluded methods
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #excludedMethods(Collection)
      */
     public PitestOperation excludedMethods(@NonNull String... values) {
-        ObjectTools.requireAllNotEmpty(values, "excludedMethods values must all be non-null and non-empty");
+        ObjectTools.requireNotEmpty(values, "excludedMethods");
         return excludedMethods(List.of(values));
     }
 
@@ -442,9 +490,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param runners the runners
      * @return this operation instance
+     * @throws NullPointerException     if {@code runners} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code runners} is empty or contains empty elements
      */
     public PitestOperation excludedRunners(@NonNull String... runners) {
-        ObjectTools.requireAllNotEmpty(runners, "excludedRunners values must all be non-null and non-empty");
+        ObjectTools.requireNotEmpty(runners, "excludedRunners");
         return excludedRunners(List.of(runners));
     }
 
@@ -453,6 +503,8 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param runners the runners
      * @return this operation instance
+     * @throws NullPointerException     if {@code runners} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code runners} is empty or contains empty elements
      */
     public PitestOperation excludedRunners(@NonNull Collection<String> runners) {
         return optJoin("--excludedRunners", runners);
@@ -464,9 +516,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the excluded tests
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #excludedTestClasses(String...)
      */
-    public final PitestOperation excludedTestClasses(@NonNull Collection<String> values) {
+    public PitestOperation excludedTestClasses(@NonNull Collection<String> values) {
         return optJoin("--excludedTestClasses", values);
     }
 
@@ -476,10 +530,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values one or more excluded tests
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #excludedTestClasses(Collection)
      */
     public PitestOperation excludedTestClasses(@NonNull String... values) {
-        ObjectTools.requireAllNotEmpty(values, "excludedTestClasses values must all be non-null and non-empty");
+        ObjectTools.requireNotEmpty(values, "excludedTestClasses");
         return excludedTestClasses(List.of(values));
     }
 
@@ -496,7 +552,9 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
     }
 
     /**
-     * Whether to create a full mutation matrix
+     * Whether to throw error if no mutations found.
+     * <p>
+     * Defaults to {@code true}
      *
      * @param value {@code true} or {@code false}
      * @return this operation instance
@@ -510,9 +568,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values one or more features
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #features(String...)
      */
-    public final PitestOperation features(@NonNull Collection<String> values) {
+    public PitestOperation features(@NonNull Collection<String> values) {
         return optJoin("--features", values);
     }
 
@@ -521,10 +581,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values one or more features
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #features(Collection)
      */
     public PitestOperation features(@NonNull String... values) {
-        ObjectTools.requireAllNotEmpty(values, "features values must all be non-null and non-empty");
+        ObjectTools.requireNotEmpty(values, "features");
         return features(List.of(values));
     }
 
@@ -543,6 +605,8 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param path the path
      * @return this operation instance
+     * @throws NullPointerException     if {@code path} is null
+     * @throws IllegalArgumentException if {@code path} is empty
      * @see #historyInputLocation(File)
      * @see #historyInputLocation(Path)
      */
@@ -555,11 +619,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param path the path
      * @return this operation instance
+     * @throws NullPointerException if {@code path} is null
      * @see #historyInputLocation(String)
      * @see #historyInputLocation(Path)
      */
     public PitestOperation historyInputLocation(@NonNull File path) {
-        Objects.requireNonNull(path, "historyInputLocation must not be null");
+        ObjectTools.requireNonNull(path, "historyInputLocation");
         return historyInputLocation(path.getAbsolutePath());
     }
 
@@ -568,11 +633,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param path the path
      * @return this operation instance
+     * @throws NullPointerException if {@code path} is null
      * @see #historyInputLocation(String)
      * @see #historyInputLocation(File)
      */
     public PitestOperation historyInputLocation(@NonNull Path path) {
-        Objects.requireNonNull(path, "historyInputLocation must not be null");
+        ObjectTools.requireNonNull(path, "historyInputLocation");
         return historyInputLocation(path.toFile());
     }
 
@@ -582,6 +648,8 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param path the path
      * @return this operation instance
+     * @throws NullPointerException     if {@code path} is null
+     * @throws IllegalArgumentException if {@code path} is empty
      * @see #historyOutputLocation(File)
      * @see #historyOutputLocation(Path)
      */
@@ -595,11 +663,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param path the path
      * @return this operation instance
+     * @throws NullPointerException if {@code path} is null
      * @see #historyOutputLocation(String)
      * @see #historyOutputLocation(Path)
      */
     public PitestOperation historyOutputLocation(@NonNull File path) {
-        Objects.requireNonNull(path, "historyOutputLocation must not be null");
+        ObjectTools.requireNonNull(path, "historyOutputLocation");
         return historyOutputLocation(path.getAbsolutePath());
     }
 
@@ -609,11 +678,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param path the path
      * @return this operation instance
+     * @throws NullPointerException if {@code path} is null
      * @see #historyOutputLocation(String)
      * @see #historyOutputLocation(File)
      */
     public PitestOperation historyOutputLocation(@NonNull Path path) {
-        Objects.requireNonNull(path, "historyOutputLocation must not be null");
+        ObjectTools.requireNonNull(path, "historyOutputLocation");
         return historyOutputLocation(path.toFile());
     }
 
@@ -637,9 +707,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the list of included groups
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #includedGroups(String...)
      */
-    public final PitestOperation includedGroups(@NonNull Collection<String> values) {
+    public PitestOperation includedGroups(@NonNull Collection<String> values) {
         return optJoin("--includedGroups", values);
     }
 
@@ -649,9 +721,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values one or more included groups
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      */
     public PitestOperation includedGroups(@NonNull String... values) {
-        ObjectTools.requireAllNotEmpty(values, "includedGroups values must all be non-null and non-empty");
+        ObjectTools.requireNotEmpty(values, "includedGroups");
         return includedGroups(List.of(values));
     }
 
@@ -660,10 +734,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param testMethod the test methods
      * @return this operation instance
+     * @throws NullPointerException     if {@code testMethod} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code testMethod} is empty or contains empty elements
      */
     public PitestOperation includedTestMethods(@NonNull String... testMethod) {
-        ObjectTools.requireAllNotEmpty(testMethod,
-                "includedTestMethods values must all be non-null and non-empty");
+        ObjectTools.requireNotEmpty(testMethod, "includedTestMethods");
         return includedTestMethods(List.of(testMethod));
     }
 
@@ -672,6 +747,8 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param testMethod the test methods
      * @return this operation instance
+     * @throws NullPointerException     if {@code testMethod} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code testMethod} is empty or contains empty elements
      */
     public PitestOperation includedTestMethods(@NonNull Collection<String> testMethod) {
         return optJoin("--includedTestMethods", testMethod);
@@ -684,6 +761,8 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param encoding the encoding
      * @return this operation instance
+     * @throws NullPointerException     if {@code encoding} is null
+     * @throws IllegalArgumentException if {@code encoding} is empty
      */
     public PitestOperation inputEncoding(@NonNull String encoding) {
         return opt("--inputEncoding", encoding);
@@ -695,9 +774,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param args the list of args
      * @return this operation instance
+     * @throws NullPointerException     if {@code args} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code args} is empty or contains empty elements
      * @see #jvmArgs(String...)
      */
-    public final PitestOperation jvmArgs(@NonNull Collection<String> args) {
+    public PitestOperation jvmArgs(@NonNull Collection<String> args) {
         return optJoin("--jvmArgs", args);
     }
 
@@ -707,10 +788,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param args one or more args
      * @return this operation instance
+     * @throws NullPointerException     if {@code args} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code args} is empty or contains empty elements
      * @see #jvmArgs(Collection)
      */
     public PitestOperation jvmArgs(@NonNull String... args) {
-        ObjectTools.requireAllNotEmpty(args, "jvmArgs values must all be non-null and non-empty");
+        ObjectTools.requireNotEmpty(args, "jvmArgs");
         return jvmArgs(List.of(args));
     }
 
@@ -720,6 +803,8 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param path the path
      * @return this operation instance
+     * @throws NullPointerException     if {@code path} is null
+     * @throws IllegalArgumentException if {@code path} is empty
      * @see #jvmPath(File)
      * @see #jvmPath(Path)
      */
@@ -733,11 +818,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param path the path
      * @return this operation instance
+     * @throws NullPointerException if {@code path} is null
      * @see #jvmPath(Path)
      * @see #jvmPath(String)
      */
     public PitestOperation jvmPath(@NonNull File path) {
-        Objects.requireNonNull(path, "jvmPath must not be null");
+        ObjectTools.requireNonNull(path, "jvmPath");
         return jvmPath(path.getAbsolutePath());
     }
 
@@ -747,11 +833,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param path the path
      * @return this operation instance
+     * @throws NullPointerException if {@code path} is null
      * @see #jvmPath(File)
      * @see #jvmPath(String)
      */
     public PitestOperation jvmPath(@NonNull Path path) {
-        Objects.requireNonNull(path, "jvmPath must not be null");
+        ObjectTools.requireNonNull(path, "jvmPath");
         return jvmPath(path.toFile());
     }
 
@@ -789,9 +876,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the list of values
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #mutableCodePaths(String...)
      */
-    public final PitestOperation mutableCodePaths(@NonNull Collection<String> values) {
+    public PitestOperation mutableCodePaths(@NonNull Collection<String> values) {
         return optJoin("--mutableCodePaths", values);
     }
 
@@ -807,10 +896,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values one or more values
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #mutableCodePaths(Collection)
      */
     public PitestOperation mutableCodePaths(@NonNull String... values) {
-        ObjectTools.requireAllNotEmpty(values, "mutableCodePaths values must all be non-null and non-empty");
+        ObjectTools.requireNotEmpty(values, "mutableCodePaths");
         return mutableCodePaths(List.of(values));
     }
 
@@ -826,10 +917,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values one or more values
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #mutableCodePathsFiles(Collection)
      */
     public PitestOperation mutableCodePaths(@NonNull File... values) {
-        ObjectTools.requireAllNotEmpty(values, "mutableCodePaths values must all be non-null");
+        ObjectTools.requireNotEmpty(values, "mutableCodePaths");
         return mutableCodePathsFiles(List.of(values));
     }
 
@@ -845,10 +938,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values one or more values
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is null
+     * @throws IllegalArgumentException if {@code values} is empty
      * @see #mutableCodePathsPaths(Collection)
      */
     public PitestOperation mutableCodePaths(@NonNull Path... values) {
-        ObjectTools.requireAllNotEmpty(values, "mutableCodePaths values must all be non-null");
+        ObjectTools.requireNotEmpty(values, "mutableCodePaths");
         return mutableCodePathsPaths(List.of(values));
     }
 
@@ -864,9 +959,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the list of values
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is null
+     * @throws IllegalArgumentException if {@code values} is empty
      * @see #mutableCodePaths(File...)
      */
-    public final PitestOperation mutableCodePathsFiles(@NonNull Collection<File> values) {
+    public PitestOperation mutableCodePathsFiles(@NonNull Collection<File> values) {
         return optFiles("--mutableCodePaths", values);
     }
 
@@ -882,9 +979,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the list of values
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is null
+     * @throws IllegalArgumentException if {@code values} is empty
      * @see #mutableCodePaths(Path...)
      */
-    public final PitestOperation mutableCodePathsPaths(@NonNull Collection<Path> values) {
+    public PitestOperation mutableCodePathsPaths(@NonNull Collection<Path> values) {
         return optFiles("--mutableCodePaths", CollectionTools.combinePathsToFiles(values));
     }
 
@@ -895,6 +994,8 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param engine the engine
      * @return this operation instance
+     * @throws NullPointerException     if {@code engine} is null
+     * @throws IllegalArgumentException if {@code engine} is empty
      */
     public PitestOperation mutationEngine(@NonNull String engine) {
         return opt("--mutationEngine", engine);
@@ -932,9 +1033,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values one or more mutators
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #mutators(String...)
      */
-    public final PitestOperation mutators(@NonNull Collection<String> values) {
+    public PitestOperation mutators(@NonNull Collection<String> values) {
         return optJoin("--mutators", values);
     }
 
@@ -943,10 +1046,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the list of mutators
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #mutators(Collection)
      */
     public PitestOperation mutators(@NonNull String... values) {
-        ObjectTools.requireAllNotEmpty(values, "mutators values must all be non-null and non-empty");
+        ObjectTools.requireNotEmpty(values, "mutators");
         return mutators(List.of(values));
     }
 
@@ -955,7 +1060,6 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @return the mutable map of options
      */
-    @SuppressFBWarnings(value = "EI_EXPOSE_REP", justification = "intentional and documented")
     public Map<String, String> options() {
         return options_;
     }
@@ -967,6 +1071,8 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param encoding the encoding
      * @return this operation instance
+     * @throws NullPointerException     if {@code encoding} is null
+     * @throws IllegalArgumentException if {@code encoding} is empty
      */
     public PitestOperation outputEncoding(@NonNull String encoding) {
         return opt("--outputEncoding", encoding);
@@ -981,9 +1087,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param formats one or more output formats
      * @return this operation instance
+     * @throws NullPointerException     if {@code formats} is null
+     * @throws IllegalArgumentException if {@code formats} is empty, or contains {@code null} elements
      */
     public PitestOperation outputFormats(@NonNull OutputFormat... formats) {
-        ObjectTools.requireAllNotEmpty(formats, "outputFormats must not be null");
+        ObjectTools.requireNotEmpty(formats, "outputFormats");
         options_.put("--outputFormats",
                 Arrays.stream(formats).map(Enum::name).distinct().collect(Collectors.joining(",")));
         return this;
@@ -991,25 +1099,59 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
 
     /**
      * Custom plugin properties.
+     * <p>
+     * Duplicates are ignored, insertion order is preserved.
      *
      * @param configuration the configuration keys and values
      * @return this operation instance
+     * @throws NullPointerException     if {@code configuration} is null
+     * @throws IllegalArgumentException if {@code configuration} is empty, or contains {@code null} or blank keys/values
      */
     public PitestOperation pluginConfiguration(@NonNull Map<String, String> configuration) {
-        ObjectTools.requireAllNotEmpty(configuration,
-                "pluginConfiguration keys and values must be non-null and non-empty");
-        var joined = configuration.entrySet().stream()
-                .map(e -> e.getKey() + "=" + e.getValue())
-                .collect(Collectors.joining(","));
-        options_.put("--pluginConfiguration", joined);
+        ObjectTools.requireNotEmpty(configuration, "pluginConfiguration");
+        for (var e : configuration.entrySet()) {
+            pluginConfig_.add(e.getKey() + "=" + e.getValue());
+        }
         return this;
     }
+
+    /**
+     * Return the list of custom plugin properties.
+     *
+     * @return the custom plugin properties.
+     * @since 1.2
+     */
+    public Set<String> pluginConfiguration() {
+        return pluginConfig_;
+    }
+
+    /**
+     * Custom plugin property.
+     * <p>
+     * Duplicates are ignored, insertion order is preserved.
+     *
+     * @param key   the property key
+     * @param value the property value
+     * @return this operation instance
+     * @throws NullPointerException     if {@code key} or {@code value} is null
+     * @throws IllegalArgumentException if {@code key} or {@code value} is empty
+     * @since 1.2
+     */
+    public PitestOperation pluginConfiguration(@NonNull String key, @NonNull String value) {
+        ObjectTools.requireNotEmpty(key, "pluginConfiguration key");
+        ObjectTools.requireNotEmpty(value, "pluginConfiguration value");
+        pluginConfig_.add(key + "=" + value);
+        return this;
+    }
+
 
     /**
      * Project base.
      *
      * @param file the file
      * @return this operations instance
+     * @throws NullPointerException     if {@code file} is null
+     * @throws IllegalArgumentException if {@code file} is empty
      * @see #projectBase(File)
      * @see #projectBase(Path)
      */
@@ -1022,11 +1164,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param file the file
      * @return this operations instance
+     * @throws NullPointerException if {@code file} is null
      * @see #projectBase(String)
      * @see #projectBase(Path)
      */
     public PitestOperation projectBase(@NonNull File file) {
-        Objects.requireNonNull(file, "projectBase must not be null");
+        ObjectTools.requireNonNull(file, "projectBase");
         return projectBase(file.getAbsolutePath());
     }
 
@@ -1035,11 +1178,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param file the file
      * @return this operations instance
+     * @throws NullPointerException if {@code file} is null
      * @see #projectBase(String)
      * @see #projectBase(File)
      */
     public PitestOperation projectBase(@NonNull Path file) {
-        Objects.requireNonNull(file, "projectBase must not be null");
+        ObjectTools.requireNonNull(file, "projectBase");
         return projectBase(file.toFile());
     }
 
@@ -1048,6 +1192,8 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param dir the directory
      * @return this operation instance
+     * @throws NullPointerException     if {@code dir} is null
+     * @throws IllegalArgumentException if {@code dir} is empty
      * @see #reportDir(File)
      * @see #reportDir(Path)
      */
@@ -1060,11 +1206,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param dir the directory
      * @return this operation instance
+     * @throws NullPointerException if {@code dir} is null
      * @see #reportDir(String)
      * @see #reportDir(Path)
      */
     public PitestOperation reportDir(@NonNull File dir) {
-        Objects.requireNonNull(dir, "reportDir must not be null");
+        ObjectTools.requireNonNull(dir, "reportDir");
         return reportDir(dir.getAbsolutePath());
     }
 
@@ -1073,11 +1220,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param dir the directory
      * @return this operation instance
+     * @throws NullPointerException if {@code dir} is null
      * @see #reportDir(String)
      * @see #reportDir(File)
      */
     public PitestOperation reportDir(@NonNull Path dir) {
-        Objects.requireNonNull(dir, "reportDir must not be null");
+        ObjectTools.requireNonNull(dir, "reportDir");
         return reportDir(dir.toFile());
     }
 
@@ -1098,10 +1246,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param dirs one or more directories
      * @return this operation instance
+     * @throws NullPointerException     if {@code dirs} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code dirs} is empty or contains empty elements
      * @see #sourceDirs(Collection)
      */
     public PitestOperation sourceDirs(@NonNull String... dirs) {
-        ObjectTools.requireAllNotEmpty(dirs, "sourceDirs values must all be non-null and non-empty");
+        ObjectTools.requireNotEmpty(dirs, "sourceDirs");
         return sourceDirs(List.of(dirs));
     }
 
@@ -1110,10 +1260,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param dirs one or more directories
      * @return this operation instance
+     * @throws NullPointerException     if {@code dirs} is null
+     * @throws IllegalArgumentException if {@code dirs} is empty, or contains {@code null} elements
      * @see #sourceDirsFiles(Collection)
      */
     public PitestOperation sourceDirs(@NonNull File... dirs) {
-        ObjectTools.requireAllNotEmpty(dirs, "sourceDirs values must all be non-null");
+        ObjectTools.requireNotEmpty(dirs, "sourceDirs");
         return sourceDirsFiles(List.of(dirs));
     }
 
@@ -1122,10 +1274,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param dirs one or more directories
      * @return this operation instance
+     * @throws NullPointerException     if {@code dirs} is null
+     * @throws IllegalArgumentException if {@code dirs} is empty, or contains {@code null} elements
      * @see #sourceDirsPaths(Collection)
      */
     public PitestOperation sourceDirs(@NonNull Path... dirs) {
-        ObjectTools.requireAllNotEmpty(dirs, "sourceDirs values must all be non-null");
+        ObjectTools.requireNotEmpty(dirs, "sourceDirs");
         return sourceDirsPaths(List.of(dirs));
     }
 
@@ -1134,9 +1288,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param dirs the list of directories
      * @return this operation instance
+     * @throws NullPointerException     if {@code dirs} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code dirs} is empty or contains empty elements
      * @see #sourceDirs(String...)
      */
-    public final PitestOperation sourceDirs(@NonNull Collection<String> dirs) {
+    public PitestOperation sourceDirs(@NonNull Collection<String> dirs) {
         return optJoin(SOURCE_DIRS, dirs);
     }
 
@@ -1145,9 +1301,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param dirs the list of directories
      * @return this operation instance
+     * @throws NullPointerException     if {@code dirs} is null
+     * @throws IllegalArgumentException if {@code dirs} is empty, or contains {@code null} elements
      * @see #sourceDirs(File...)
      */
-    public final PitestOperation sourceDirsFiles(@NonNull Collection<File> dirs) {
+    public PitestOperation sourceDirsFiles(@NonNull Collection<File> dirs) {
         return optFiles(SOURCE_DIRS, dirs);
     }
 
@@ -1156,9 +1314,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param dirs the list of directories
      * @return this operation instance
+     * @throws NullPointerException     if {@code dirs} is null
+     * @throws IllegalArgumentException if {@code dirs} is empty, or contains {@code null} elements
      * @see #sourceDirs(Path...)
      */
-    public final PitestOperation sourceDirsPaths(@NonNull Collection<Path> dirs) {
+    public PitestOperation sourceDirsPaths(@NonNull Collection<Path> dirs) {
         return optFiles(SOURCE_DIRS, CollectionTools.combinePathsToFiles(dirs));
     }
 
@@ -1173,9 +1333,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the list of target classes
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #targetClasses(String...)
      */
-    public final PitestOperation targetClasses(@NonNull Collection<String> values) {
+    public PitestOperation targetClasses(@NonNull Collection<String> values) {
         return optJoin("--targetClasses", values);
     }
 
@@ -1190,10 +1352,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values one or more target classes
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #targetClasses(Collection)
      */
     public PitestOperation targetClasses(@NonNull String... values) {
-        ObjectTools.requireAllNotEmpty(values, "targetClasses values must all be non-null and non-empty");
+        ObjectTools.requireNotEmpty(values, "targetClasses");
         return targetClasses(List.of(values));
     }
 
@@ -1207,9 +1371,11 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values the list of tests
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #targetTests(String...)
      */
-    public final PitestOperation targetTests(@NonNull Collection<String> values) {
+    public PitestOperation targetTests(@NonNull Collection<String> values) {
         return optJoin("--targetTests", values);
     }
 
@@ -1223,10 +1389,12 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param values one or more tests
      * @return this operation instance
+     * @throws NullPointerException     if {@code values} is {@code null} or contains {@code null} elements
+     * @throws IllegalArgumentException if {@code values} is empty or contains empty elements
      * @see #targetTests(Collection)
      */
     public PitestOperation targetTests(@NonNull String... values) {
-        ObjectTools.requireAllNotEmpty(values, "targetTests values must all be non-null and non-empty");
+        ObjectTools.requireNotEmpty(values, "targetTests");
         return targetTests(List.of(values));
     }
 
@@ -1327,9 +1495,10 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      *
      * @param verbosity the verbosity
      * @return this operation instance
+     * @throws NullPointerException if {@code verbosity} is null
      */
     public PitestOperation verbosity(Verbosity verbosity) {
-        Objects.requireNonNull(verbosity, "verbosity must not be null");
+        ObjectTools.requireNonNull(verbosity, "verbosity");
         options_.put("--verbosity", verbosity.name());
         return this;
     }
@@ -1361,7 +1530,7 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
 
     // Stores a non-blank string option
     private PitestOperation opt(@NonNull String key, String value) {
-        ObjectTools.requireNotEmpty(value, "`%s` value must not be null or empty", normalizeKey(key));
+        ObjectTools.requireNotEmpty(value, normalizeKey(key));
         options_.put(key, value);
         return this;
     }
@@ -1374,30 +1543,16 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
 
     // Converts File varargs → absolute-path collection option
     private PitestOperation optFiles(@NonNull String key, Collection<File> files) {
-        ObjectTools.requireNotEmpty(files, "`%s` files must all be non-null", normalizeKey(key));
+        ObjectTools.requireNotEmpty(files, normalizeKey(key));
         return optJoin(key, files.stream().map(File::getAbsolutePath).toList());
     }
 
-    // Joins a non-empty collection into a comma-separated option
     private PitestOperation optJoin(@NonNull String key, Collection<String> values) {
-        ObjectTools.requireNotEmpty(values, "`%s` values must all be non-null", normalizeKey(key));
-        int originalSize = values.size();
-
-        var filtered = values.stream()
-                .filter(TextTools::isNotBlank)
-                .toList();
-
-        if (!filtered.isEmpty()) {
-            options_.put(key, String.join(",", filtered));
-        }
-
-        if (filtered.size() < originalSize && logger.isLoggable(Level.WARNING) && !silent()) {
-            logger.warning("Blank values were filtered out from option `" + normalizeKey(key) + "`");
-        }
+        ObjectTools.requireNotEmpty(values, normalizeKey(key));
+        options_.put(key, String.join(",", values.stream().toList()));
         return this;
     }
 
-    // Validates a threshold (must be < 0 or > 100)
     private void validateThreshold(String label, int threshold) {
         if (threshold < 0 || threshold > 100) {
             throw new IllegalArgumentException(label + " threshold must be between 0 and 100.");
