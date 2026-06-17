@@ -1444,6 +1444,21 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
     }
 
     /**
+     *
+     * Number of decimal places for threshold comparisons.
+     * <p>
+     * Defaults to {@code 0}
+     *
+     * @param precision the precision
+     * @return this operation instannce
+     */
+    public PitestOperation thresholdPrecision(int precision) {
+        ObjectTools.requireNonNegative(precision, "thresholdPrecision");
+        options_.put("--thresholdPrecision", String.valueOf(precision));
+        return this;
+    }
+
+    /**
      * Constant amount of additional time to allow a test to run for (after the application of the timeoutFactor)
      * before considering it to be stuck in an infinite loop.
      * <p>

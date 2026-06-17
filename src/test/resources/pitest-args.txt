@@ -41,6 +41,7 @@
 --targetTests
 --testStrengthThreshold
 --threads
+--thresholdPrecision
 --timeoutConst
 --timeoutFactor
 --timestampedReports

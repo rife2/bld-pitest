@@ -97,6 +97,7 @@ class PitestOperationTests {
                     .failWhenNoMutations(false);
 
             assertThatCode(op::execute).doesNotThrowAnyException();
+            testLogHandler.printLogMessages();
             assertThat(testLogHandler.containsMessage("Sent tests to minion"));
             assertThat(tmpDir).isNotEmptyDirectory();
         }
@@ -233,6 +234,7 @@ class PitestOperationTests {
                     .targetTests("test")
                     .testStrengthThreshold(0)
                     .threads(0)
+                    .thresholdPrecision(0)
                     .timeoutConst(0)
                     .timeoutFactor(0)
                     .timestampedReports(true)
@@ -381,7 +383,6 @@ class PitestOperationTests {
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
-
         @Test
         void projectBase() {
             var op = new PitestOperation().projectBase(FOO);
@@ -447,6 +448,14 @@ class PitestOperationTests {
                     .fromProject(new BaseProject())
                     .threads(3);
             assertThat(op.options().get("--threads")).isEqualTo("3");
+        }
+
+        @Test
+        void thresholdPrecision() {
+            var op = new PitestOperation()
+                    .fromProject(new BaseProject())
+                    .thresholdPrecision(3);
+            assertThat(op.options().get("--thresholdPrecision")).isEqualTo("3");
         }
 
         @Test
@@ -1845,6 +1854,16 @@ class PitestOperationTests {
             assertThatThrownBy(() -> new PitestOperation().testStrengthThreshold(value))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("Test strength threshold must be between 0 and 100");
+        }
+
+        @Test
+        void thresholdPrecisionNegative() {
+            var op = new PitestOperation()
+                    .fromProject(new BaseProject());
+
+            assertThatThrownBy(() -> op.thresholdPrecision(-1))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("thresholdPrecision must be non-negative, got: -1");
         }
 
         @Test
