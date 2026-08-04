@@ -32,8 +32,8 @@ import rife.bld.BaseProject;
 import rife.bld.Project;
 import rife.bld.WebProject;
 import rife.bld.blueprints.BaseProjectBlueprint;
-import rife.bld.extension.testing.LoggingExtension;
-import rife.bld.extension.testing.TestLogHandler;
+import rife.bld.testing.LoggingExtension;
+import rife.bld.testing.TestLogHandler;
 
 import java.io.File;
 import java.io.IOException;
@@ -585,6 +585,7 @@ class PitestOperationTests {
             }
 
             @Test
+            @SuppressWarnings("DataFlowIssue")
             void classPathWithNull() {
                 assertThatThrownBy(() -> new PitestOperation().classPath(fooFile, null))
                         .isInstanceOf(NullPointerException.class);
@@ -628,6 +629,7 @@ class PitestOperationTests {
             }
 
             @Test
+            @SuppressWarnings("DataFlowIssue")
             void excludedClassesWithNull() {
                 assertThatThrownBy(() ->
                         new PitestOperation()
@@ -662,6 +664,7 @@ class PitestOperationTests {
             }
 
             @Test
+            @SuppressWarnings("DataFlowIssue")
             void excludedGroupsWithNull() {
                 assertThatThrownBy(() ->
                         new PitestOperation()
@@ -693,6 +696,7 @@ class PitestOperationTests {
             }
 
             @Test
+            @SuppressWarnings("DataFlowIssue")
             void excludedMethodsWithNull() {
                 assertThatThrownBy(() ->
                         new PitestOperation()
@@ -719,6 +723,7 @@ class PitestOperationTests {
             }
 
             @Test
+            @SuppressWarnings("DataFlowIssue")
             void excludedRunnersWithNull() {
                 assertThatThrownBy(() ->
                         new PitestOperation()
@@ -744,6 +749,7 @@ class PitestOperationTests {
             }
 
             @Test
+            @SuppressWarnings("DataFlowIssue")
             void excludedTestsWithNull() {
                 assertThatThrownBy(() ->
                         new PitestOperation()
@@ -872,6 +878,7 @@ class PitestOperationTests {
             }
 
             @Test
+            @SuppressWarnings("DataFlowIssue")
             void includedGroupsWithNull() {
                 assertThatThrownBy(() ->
                         new PitestOperation()
@@ -897,6 +904,7 @@ class PitestOperationTests {
             }
 
             @Test
+            @SuppressWarnings("DataFlowIssue")
             void includedTestMethodsWithNull() {
                 assertThatThrownBy(() ->
                         new PitestOperation()
