@@ -40,7 +40,7 @@ public class PitestOperationBuild extends Project {
         pkg = "rife.bld.extension";
         name = "PIT Mutation Testing";
         archiveBaseName = "bld-pitest";
-        version = version(1, 2, 0, "SNAPSHOT");
+        version = version(1, 2, 0);
 
         javaRelease = 17;
 

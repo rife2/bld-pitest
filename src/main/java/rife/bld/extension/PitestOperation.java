@@ -66,7 +66,7 @@ public class PitestOperation extends AbstractProcessOperation<PitestOperation> {
      * @throws ExitStatusException     when the exit status was changed during the operation
      */
     @Override
-    public void execute() throws IOException, FileUtilsErrorException, InterruptedException, ExitStatusException {
+    public void execute() throws IOException, InterruptedException, ExitStatusException {
         if (!silent() && logger.isLoggable(Level.INFO)) {
             logger.info("Performing PIT mutation testing...");
         }
