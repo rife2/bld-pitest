@@ -28,7 +28,7 @@ public class ExamplesBuild extends Project {
 
         repositories = List.of(MAVEN_CENTRAL, RIFE2_RELEASES, RIFE2_SNAPSHOTS);
 
-        var pitest = version(1, 30, 2);
+        var pitest = version(1, 31, 0);
         var junit = version(6, 1, 3);
         scope(test)
                 .include(dependency("org.pitest", "pitest", pitest))
